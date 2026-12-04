@@ -1,20 +1,32 @@
 = Installing Anypoint Platform PCE on OpenShift
 
-Before installing Anypoint Platform Private Cloud Edition (Anypoint Platform PCE) on OpenShift configure Security Context Constraints (SCC) to grant the required permissions for pods and create roles for Prometheus, allowing it to collect metrics from the services. After these configurations are complete, proceed with installing Anypoint Platform PCE.
+Install Anypoint Platform Private Cloud Edition (Anypoint Platform PCE) on Red Hat OpenShift when OpenShift is the Kubernetes platform your organization already runs.
+
+With this installation, you can:
+
+* Run the Anypoint Platform PCE control plane on Red Hat OpenShift, a supported enterprise Kubernetes provider for version 4.x.
+* Keep data storage, processing, and transmission in your environment. The platform doesn't require internet connectivity.
+* Use the cluster, worker nodes, and security controls your operations team already manages.
 
 [NOTE]
-Contact MuleSoft Professional Services or your Anypoint PCE Certified Partner to perform the installation or upgrade of Anypoint Platform PCE.
+Contact MuleSoft Professional Services or your Anypoint PCE Certified Partner to perform the installation or upgrade.
 
-[NOTE]
-You must have an operational OpenShift cluster prior to installing Anypoint Platform PCE. If you do not have one set up, refer to the OpenShift documentation for setup instructions.
+== Before You Begin
 
-[NOTE] 
-Anypoint Platform PCE 4.2.1 is installed and validated on OpenShift 4.18 and 4.20.
+Before you install or upgrade Anypoint Platform PCE on OpenShift:
 
-[NOTE]
-It isn't supported to in-place upgrade from an existing Openshift PCE 4.1.x cluster that's been installed with full admin privilege to 4.2.1 or higher with no admin scope. If this is your case, consult xref:upgrade.adoc[Migrating Anypoint Platform PCE to v4.x].
+* Have an operational OpenShift cluster. If you don't have one set up, see the OpenShift documentation for setup instructions.
+* Apply Security Context Constraints (SCC) and Prometheus roles on the OpenShift cluster before you install. The SCC grants platform pods the permissions they need, and the roles let Prometheus collect metrics from the services. See xref:install-openshift.adoc#_configure_the_openshift_environment[Configure the Openshift Environment].
+* Don't upgrade Anypoint Platform PCE 4.1.x to version 4.2.1 or later on the same OpenShift cluster if version 4.1.x was installed with full admin privileges. Version 4.2.1 and later use no admin scope, so back up that installation and restore it on a new cluster. See xref:upgrade.adoc[Migrating Anypoint Platform PCE to v4.x].
 
+The installation process includes these steps:
 
+. <<configure_the_openshift_environment,Configure the Openshift Environment>>
+. <<configure_roles_for_prometheus,Configure Roles for Prometheus>>
+. <<install_anypoint_platform_pce_on_openshift,Install Anypoint Platform PCE on OpenShift>>
+. <<allow_prometheus_to_collect_metrics,Allow Prometheus to Collect Metrics>>
+
+[[configure_the_openshift_environment]]
 == Configure the Openshift Environment
 
 To configure the OpenShift Environment, configure Security Context Constraints (SCC) and roles for Prometheus.
@@ -146,6 +158,9 @@ subjects:
   - kind: ServiceAccount
     name: default
     namespace: mocking
+  - kind: ServiceAccount
+    name: default
+    namespace: mule-dx
   - kind: ServiceAccount
     name: default
     namespace: api-manager
@@ -366,9 +381,10 @@ Save this file as `openshift-scc.yaml` and apply it to the OpenShift cluster:
 oc apply -f openshift-scc.yaml
 ----
 
-=== Configure Roles for Prometheus
+[[configure_roles_for_prometheus]]
+== Configure Roles for Prometheus
 
-Prometheus requires specific roles to collect metrics from Anypoint Platform PCE services. The following snippet provides the necessary roles configuration:
+Prometheus requires specific roles to collect metrics from Anypoint Platform PCE services. This snippet provides the necessary roles configuration:
 
 [source,yaml]
 ----
@@ -411,9 +427,10 @@ Save this file as `openshift-monitoring.yaml` and apply it to the OpenShift clus
 oc apply -f openshift-monitoring.yaml
 ----
 
+[[install_anypoint_platform_pce_on_openshift]]
 == Install Anypoint Platform PCE on OpenShift
 
-The following snippet provides an example installation manifest for deploying Anypoint Platform PCE on an OpenShift cluster:
+This snippet provides an example installation manifest for deploying Anypoint Platform PCE on an OpenShift cluster:
 
 [source,yaml]
 ----
@@ -445,7 +462,10 @@ storageConfiguration:
     storageClass: example-csi
 ----
 
-After completing the installation, run the following commands to allow Prometheus in OpenShift to collect metrics from platform services:
+[[allow_prometheus_to_collect_metrics]]
+== Allow Prometheus to Collect Metrics
+
+After completing the installation, run these commands in the CLI to label the namespaces to allow Prometheus in OpenShift to collect metrics from Anypoint Platform PCE services:
 
 [source]
 ----
